@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>빙고게임</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f0f8ff;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+        .bingo-board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin: 20px;
+            padding: 15px;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .cell {
+            width: 80px;
+            height: 80px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .cell:hover {
+            background-color: #e9ecef;
+        }
+        .marked {
+            background-color: #4CAF50;
+            color: white;
+            border-color: #388E3C;
+        }
+        .free {
+            background-color: #ffeb3b;
+            color: #f57f17;
+        }
+        button {
+            padding: 12px 24px;
+            margin: 15px;
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #1976D2;
+        }
+    </style>
+</head>
+<body>
+    <h1>빙고 게임</h1>
+    <div id="bingo-board" class="bingo-board"></div>
+    <button id="reset-btn">리셋</button>
+
+    <script>
+        const columns = [
+            { name: 'B', start: 1, end: 15 },
+            { name: 'I', start: 16, end: 30 },
+            { name: 'N', start: 31, end: 45 },
+            { name: 'G', start: 46, end: 60 },
+            { name: 'O', start: 61, end: 75 }
+        ];
+
+        let grid = [];
+
+        function generateGrid() {
+            const newGrid = [];
+            for (let col = 0; col < 5; col++) {
+                const column = [];
+                const range = columns[col];
+                let numbersNeeded = 5;
+                if (col === 2) numbersNeeded = 4;
+
+                const numbers = [];
+                while (numbers.length < numbersNeeded) {
+                    const num = Math.floor(Math.random() * (range.end - range.start + 1)) + range.start;
+                    if (!numbers.includes(num)) numbers.push(num);
+                }
+                numbers.sort((a, b) => a - b);
+
+                let numIndex = 0;
+                for (let row = 0; row < 5; row++) {
+                    if (col === 2 && row === 2) {
+                        column.push({ value: 'FREE', marked: true, isFree: true });
+                    } else {
+                        if (numbers.length > numIndex) {
+                            column.push({ value: numbers[numIndex], marked: false, isFree: false });
+                            numIndex++;
+                        }
+                    }
+                }
+                newGrid.push(column);
+            }
+            return newGrid;
+        }
+
+        function renderGrid() {
+            const board = document.getElementById('bingo-board');
+            board.innerHTML = '';
+            for (let col = 0; col < 5; col++) {
+                for (let row = 0; row < 5; row++) {
+                    const cell = grid[col][row];
+                    const cellElement = document.createElement('div');
+                    cellElement.className = 'cell';
+                    if (cell.marked) {
+                        cellElement.classList.add('marked');
+                    }
+                    if (cell.isFree) {
+                        cellElement.classList.add('free');
+                    }
+                    cellElement.textContent = cell.value;
+                    cellElement.addEventListener('click', () => toggleMark(col, row));
+                    board.appendChild(cellElement);
+                }
+            }
+        }
+
+        function toggleMark(col, row) {
+            if (grid[col][row].isFree) return;
+            grid[col][row].marked = !grid[col][row].marked;
+            renderGrid();
+            if (checkWin()) {
+                alert('빙고! 승리하셨습니다!');
+            }
+        }
+
+        function checkWin() {
+            // Check rows
+            for (let row = 0; row < 5; row++) {
+                let allMarked = true;
+                for (let col = 0; col < 5; col++) {
+                    if (!grid[col][row].marked) {
+                        allMarked = false;
+                        break;
+                    }
+                }
+                if (allMarked) return true;
+            }
+
+            // Check columns
+            for (let col = 0; col < 5; col++) {
+                let allMarked = true;
+                for (let row = 0; row < 5; row++) {
+                    if (!grid[col][row].marked) {
+                        allMarked = false;
+                        break;
+                    }
+                }
+                if (allMarked) return true;
+            }
+
+            // Check diagonals
+            let diag1 = true;
+            for (let i = 0; i < 5; i++) {
+                if (!grid[i][i].marked) {
+                    diag1 = false;
+                    break;
+                }
+            }
+
+            let diag2 = true;
+            for (let i = 0; i < 5; i++) {
+                const col = 4 - i;
+                if (!grid[col][i].marked) {
+                    diag2 = false;
+                    break;
+                }
+            }
+
+            return diag1 || diag2;
+        }
+
+        function resetGame() {
+            grid = generateGrid();
+            renderGrid();
+        }
+
+        // Initialize
+        grid = generateGrid();
+        renderGrid();
+        document.getElementById('reset-btn').addEventListener('click', resetGame);
+    </script>
+</body>
+</html>
